@@ -47,6 +47,11 @@ NEXUS is a multi-agent research intelligence platform that combines document ing
               └─────────────────────┼─────────────────────┘
                                     ▼
                          ┌──────────────────────┐
+                         │   Generation Agent   │
+                         └──────────┬───────────┘
+                                    │
+                                    ▼
+                         ┌──────────────────────┐
                          │   Synthesis Agent    │
                          └──────────┬───────────┘
                                     │
@@ -78,6 +83,13 @@ Retrieval Agent
       │
       ▼
 Evidence
+      │
+      ▼
+Generation Agent
+      │
+      ├── Drafts an answer using only the retrieved evidence
+      ├── Adds inline source and page references
+      └── Returns an insufficient-information response if no evidence was retrieved
       │
       ▼
 Verification Agent
@@ -187,6 +199,7 @@ OpenRouter provides access to the language model used by the research agents.
 The LLM is used for:
 
 - Query planning
+- Draft answer generation
 - Claim verification
 - Evidence-grounded synthesis
 
@@ -245,4 +258,4 @@ The architecture can be extended with:
 
 ## Summary
 
-NEXUS combines a production web application with a multi-agent RAG pipeline. The system separates planning, retrieval, verification, and synthesis so that research answers can be generated from traceable evidence rather than relying on a single unconstrained LLM response.
+NEXUS combines a production web application with a multi-agent RAG pipeline. The system separates planning, retrieval, generation, verification, and synthesis so that research answers can be generated from traceable evidence rather than relying on a single unconstrained LLM response.
