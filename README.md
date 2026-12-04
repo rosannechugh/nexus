@@ -8,7 +8,7 @@ NEXUS is a multi-agent research intelligence platform designed to help users ana
 
 Instead of sending a question directly to an LLM, NEXUS processes research queries through a multi-stage pipeline:
 
-**Plan → Retrieve → Verify → Synthesize**
+**Plan → Retrieve → Generate → Verify → Synthesize**
 
 ---
 
@@ -62,6 +62,11 @@ NEXUS follows a modular multi-agent Retrieval-Augmented Generation (RAG) archite
        │   Planner   │       │  Retrieval  │       │Verification │
        │    Agent    │       │    Agent    │       │    Agent    │
        └─────────────┘       └─────────────┘       └─────────────┘
+                                    │
+                                    ▼
+                         ┌──────────────────────┐
+                         │   Generation Agent   │
+                         └──────────┬───────────┘
                                     │
                                     ▼
                          ┌──────────────────────┐
@@ -126,7 +131,15 @@ The Retrieval Agent searches Qdrant for semantically relevant document chunks.
 
 Retrieved evidence is associated with document and page metadata so that the final response can be traced back to its source.
 
-### 4. Verification
+### 4. Generation
+
+The Generation Agent drafts an initial answer using only the retrieved evidence, with inline source and page references.
+
+If no evidence was retrieved, it returns an insufficient-information response instead of answering.
+
+The draft is then passed to the Verification Agent for checking.
+
+### 5. Verification
 
 The Verification Agent evaluates factual claims against the supplied evidence.
 
@@ -138,7 +151,7 @@ Each claim is classified as:
 
 The verifier is instructed to use only the supplied evidence and not outside knowledge.
 
-### 5. Synthesis
+### 6. Synthesis
 
 The Synthesis Agent creates the final research answer using verified claims and their supporting evidence.
 
@@ -413,7 +426,7 @@ Retrieved evidence retains document, page, and chunk metadata, allowing answers 
 
 ### Modular Agents
 
-Planning, retrieval, verification, and synthesis are separated into independent components.
+Planning, retrieval, generation, verification, and synthesis are separated into independent components.
 
 ### User Isolation
 
@@ -473,7 +486,7 @@ Live application:
 
 The application demonstrates the complete workflow:
 
-**Upload → Plan → Retrieve → Verify → Synthesize → Cite**
+**Upload → Plan → Retrieve → Generate → Verify → Synthesize → Cite**
 
 ---
 
