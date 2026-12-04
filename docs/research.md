@@ -51,6 +51,15 @@ The core workflow is:
                        │
                        ▼
                 ┌─────────────┐
+                │ GENERATION  │
+                │    AGENT    │
+                └──────┬──────┘
+                       │
+                       ▼
+                 DRAFT ANSWER
+                       │
+                       ▼
+                ┌─────────────┐
                 │VERIFICATION │
                 │    AGENT    │
                 └──────┬──────┘
@@ -144,7 +153,17 @@ Retrieval is additionally filtered by authenticated user ID to maintain document
 
 ---
 
-## 7. Evidence Verification
+## 7. Answer Generation
+
+After retrieval, the Generation Agent drafts an initial answer using only the retrieved evidence.
+
+The draft includes inline source and page references. If no evidence was retrieved, the agent returns an insufficient-information response instead of answering.
+
+This draft is the input to the Verification Agent, which checks its claims against the same evidence.
+
+---
+
+## 8. Evidence Verification
 
 One of the central design goals of NEXUS is to reduce unsupported claims.
 
@@ -179,7 +198,7 @@ The verifier is instructed not to use outside knowledge or invent supporting sou
 
 ---
 
-## 8. Evidence-Grounded Synthesis
+## 9. Evidence-Grounded Synthesis
 
 After verification, the Synthesis Agent produces the final answer.
 
@@ -196,7 +215,7 @@ This creates a separation between **generation** and **verification**, rather th
 
 ---
 
-## 9. Multi-Agent Design
+## 10. Multi-Agent Design
 
 NEXUS separates the research workflow into specialized agents.
 
@@ -204,6 +223,7 @@ NEXUS separates the research workflow into specialized agents.
 |---|---|
 | Planner Agent | Classifies and plans the query |
 | Retrieval Agent | Retrieves relevant document evidence |
+| Generation Agent | Drafts an answer from the retrieved evidence |
 | Verification Agent | Checks claims against evidence |
 | Synthesis Agent | Produces the final grounded answer |
 
@@ -211,7 +231,7 @@ This modular design allows individual agents to be improved independently.
 
 ---
 
-## 10. Technology Choices
+## 11. Technology Choices
 
 ### FastAPI
 
@@ -227,7 +247,7 @@ Qdrant provides vector storage and semantic retrieval for document chunks.
 
 ### OpenRouter
 
-OpenRouter provides access to the language models used by the planner, verification, and synthesis stages.
+OpenRouter provides access to the language models used by the planner, generation, verification, and synthesis stages.
 
 ### React + Vite
 
@@ -239,7 +259,7 @@ The frontend and backend are deployed separately to provide a simple production 
 
 ---
 
-## 11. Security and Isolation
+## 12. Security and Isolation
 
 NEXUS uses authentication and user-scoped retrieval to protect user data.
 
@@ -256,7 +276,7 @@ A vector search is performed with the authenticated user's ID so that documents 
 
 ---
 
-## 12. Design Rationale
+## 13. Design Rationale
 
 The architecture intentionally separates the stages of research processing.
 
@@ -274,6 +294,8 @@ Question
 Plan
    ↓
 Retrieve Evidence
+   ↓
+Generate Draft Answer
    ↓
 Verify Claims
    ↓
@@ -293,7 +315,7 @@ This provides several advantages:
 
 ---
 
-## 13. Limitations
+## 14. Limitations
 
 The current system has several limitations:
 
@@ -304,9 +326,31 @@ The current system has several limitations:
 - The current system primarily works with uploaded documents rather than automatically discovering new literature from external academic databases.
 - Long-document reasoning can be improved further with hierarchical retrieval and summarization.
 
+### Retrieval and ingestion
+
+- Retrieval returns a fixed number of top results (five by default) without a similarity threshold or re-ranking, so weakly related chunks can still reach the generation stage.
+- Retrieval searches across all of the authenticated user's documents. There is no per-document filter yet.
+- Documents are split into fixed-size character chunks within each page, which can cut through sentences and does not span page boundaries.
+- Text extraction is text-based only. Scanned documents, complex tables, and multi-column layouts may extract poorly.
+
+### Planning and conversation
+
+- The planner returns a query type and a multiple-source flag, but currently only the retrieval decision changes how the pipeline runs. Query-type-specific routing is not yet implemented.
+- Each question is processed independently. Earlier messages in a session are not yet used to interpret follow-up questions.
+
+### Verification and generation
+
+- Verification is a single pass. Unsupported claims are excluded from the final answer, but they are not sent back for another retrieval attempt.
+- Partially supported claims are retained, and cautious wording relies on the synthesis prompt rather than being enforced in code.
+- The same model serves generation and verification, so their errors can be correlated. Model quality also depends on the model made available through the gateway.
+- Verification runs before synthesis, so the final synthesized text is not re-verified.
+- Structured model outputs are parsed without retry or fallback handling.
+- The pipeline makes several sequential LLM calls per question, which increases latency and cost compared with a single call.
+- The reduction in unsupported claims has not yet been measured on a labeled evaluation set.
+
 ---
 
-## 14. Future Scope
+## 15. Future Scope
 
 Potential future improvements include:
 
@@ -342,14 +386,14 @@ Potential future improvements include:
 
 ---
 
-## 15. Conclusion
+## 16. Conclusion
 
 NEXUS demonstrates how a multi-agent architecture can be combined with Retrieval-Augmented Generation to create an evidence-grounded research assistant.
 
-The system separates query planning, semantic retrieval, claim verification, and final synthesis into distinct stages.
+The system separates query planning, semantic retrieval, answer generation, claim verification, and final synthesis into distinct stages.
 
 The resulting workflow is designed to make research answers more traceable, evidence-aware, and useful than a direct question-to-LLM interaction.
 
 **Core principle:**
 
-> Plan → Retrieve → Verify → Synthesize
+> Plan → Retrieve → Generate → Verify → Synthesize
